@@ -1,582 +1,570 @@
-<html lang="en"><head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mac Desktop Music Player</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/atom-one-dark.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
-    <style>
-        body {
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            overflow: hidden;
-            height: 100vh;
-            background: linear-gradient(135deg, #36395A 0%, #2D3047 100%);
-        }
-        
-        .mac-desktop {
-            width: 100%;
-            height: 100vh;
-            position: relative;
-            overflow: hidden;
-            background-size: cover;
-            background-position: center;
-        }
-        
-        .dock {
-            position: absolute;
-            bottom: 10px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(255, 255, 255, 0.2);
-            backdrop-filter: blur(20px);
-            border-radius: 16px;
-            padding: 8px;
-            display: flex;
-            gap: 15px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-            z-index: 10;
-        }
-        
-        .dock-icon {
-            width: 50px;
-            height: 50px;
-            border-radius: 12px;
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-        }
-        
-        .dock-icon:hover {
-            transform: scale(1.15);
-        }
-        
-        .dock-icon.active {
-            position: relative;
-        }
-        
-        .dock-icon.active::after {
-            content: "";
-            position: absolute;
-            bottom: -8px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 5px;
-            height: 5px;
-            background: white;
-            border-radius: 50%;
-        }
-        
-        .music-app {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 90%;
-            max-width: 900px;
-            height: 80%;
-            background: rgba(28, 28, 30, 0.85);
-            backdrop-filter: blur(20px);
-            border-radius: 12px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            opacity: 0;
-            transition: opacity 0.3s ease, transform 0.3s ease;
-            transform: translate(-50%, -45%) scale(0.95);
-            pointer-events: none;
-            z-index: 100;
-        }
-        
-        .music-app.active {
-            opacity: 1;
-            transform: translate(-50%, -50%) scale(1);
-            pointer-events: all;
-        }
-        
-        .app-header {
-            height: 60px;
-            display: flex;
-            align-items: center;
-            padding: 0 20px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        }
-        
-        .window-controls {
-            display: flex;
-            gap: 8px;
-        }
-        
-        .control {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            cursor: pointer;
-        }
-        
-        .close {
-            background: #FF5F57;
-        }
-        
-        .minimize {
-            background: #FEBC2E;
-        }
-        
-        .maximize {
-            background: #28C840;
-        }
-        
-        .app-title {
-            flex-grow: 1;
-            text-align: center;
-            color: white;
-            font-weight: 500;
-            letter-spacing: 0.5px;
-        }
-        
-        .app-content {
-            flex-grow: 1;
-            padding: 20px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-        }
-        
-        .playlist-info {
-            display: flex;
-            gap: 20px;
-            margin-bottom: 20px;
-        }
-        
-        .playlist-cover {
-            width: 180px;
-            height: 180px;
-            background: linear-gradient(135deg, #8A2387 0%, #E94057 50%, #F27121 100%);
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
-            flex-shrink: 0;
-        }
-        
-        .playlist-details {
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
-        
-        .playlist-title {
-            font-size: 28px;
-            font-weight: 700;
-            color: white;
-            margin-bottom: 8px;
-        }
-        
-        .playlist-subtitle {
-            font-size: 16px;
-            color: rgba(255, 255, 255, 0.7);
-            margin-bottom: 20px;
-        }
-        
-        .playlist-buttons {
-            display: flex;
-            gap: 15px;
-        }
-        
-        .play-button {
-            background: #1DB954;
-            color: white;
-            border: none;
-            border-radius: 20px;
-            padding: 8px 30px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        
-        .play-button:hover {
-            transform: scale(1.05);
-            background: #1ed760;
-        }
-        
-        .view-code-button {
-            background: #4A5568;
-            color: white;
-            border: none;
-            border-radius: 20px;
-            padding: 8px 30px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        
-        .view-code-button:hover {
-            transform: scale(1.05);
-            background: #2D3748;
-        }
-        
-        .menu-bar {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 24px;
-            background: rgba(0, 0, 0, 0.5);
-            backdrop-filter: blur(10px);
-            display: flex;
-            align-items: center;
-            padding: 0 15px;
-            color: white;
-            font-size: 13px;
-            z-index: 5;
-        }
-        
-        .menu-item {
-            margin-right: 15px;
-            opacity: 0.8;
-        }
-        
-        .menu-right {
-            margin-left: auto;
-            display: flex;
-            gap: 15px;
-        }
-        
-        .desktop-icon {
-            position: absolute;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            cursor: pointer;
-            width: 80px;
-        }
-        
-        .icon-img {
-            width: 50px;
-            height: 50px;
-            margin-bottom: 5px;
-            border-radius: 8px;
-        }
-        
-        .icon-text {
-            color: white;
-            font-size: 12px;
-            text-align: center;
-            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-        }
-        
-        .spotify-embed {
-            width: 100%;
-            height: 352px;
-            border-radius: 8px;
-            overflow: hidden;
-            position: relative;
-            margin-bottom: 20px;
-        }
-        
-        .spotify-embed iframe {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            border: none;
-        }
-        
-        .code-container {
-            background: #282C34;
-            border-radius: 8px;
-            overflow: hidden;
-            margin-top: 20px;
-            display: none;
-        }
-        
-        .code-container.active {
-            display: block;
-        }
-        
-        .code-header {
-            background: #21252B;
-            padding: 10px 15px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid #181A1F;
-        }
-        
-        .code-title {
-            color: white;
-            font-size: 14px;
-            font-weight: 500;
-        }
-        
-        .copy-button {
-            background: #4D78CC;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            padding: 5px 10px;
-            font-size: 12px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        
-        .copy-button:hover {
-            background: #5A88E5;
-        }
-        
-        .code-content {
-            padding: 15px;
-            max-height: 300px;
-            overflow-y: auto;
-        }
-        
-        .code-content pre {
-            margin: 0;
-            white-space: pre-wrap;
-        }
-        
-        .code-content code {
-            font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
-            font-size: 13px;
-        }
-        
-        @media (max-width: 768px) {
-            .playlist-info {
-                flex-direction: column;
-                align-items: center;
-                text-align: center;
-            }
-            
-            .playlist-cover {
-                width: 150px;
-                height: 150px;
-            }
-            
-            .dock-icon {
-                width: 40px;
-                height: 40px;
-            }
-            
-            .music-app {
-                width: 95%;
-                height: 85%;
-            }
-            
-            .spotify-embed {
-                height: 250px;
-            }
-        }
-    </style>
-<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.16 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.flex{display:flex}.h-16{height:4rem}.h-8{height:2rem}.w-16{width:4rem}.w-8{width:2rem}.items-center{align-items:center}.justify-center{justify-content:center}.bg-blue-500{--tw-bg-opacity:1;background-color:rgb(59 130 246 / var(--tw-bg-opacity, 1))}.bg-gray-700{--tw-bg-opacity:1;background-color:rgb(55 65 81 / var(--tw-bg-opacity, 1))}.bg-gray-800{--tw-bg-opacity:1;background-color:rgb(31 41 55 / var(--tw-bg-opacity, 1))}.bg-green-600{--tw-bg-opacity:1;background-color:rgb(22 163 74 / var(--tw-bg-opacity, 1))}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.from-purple-600{--tw-gradient-from:#9333ea var(--tw-gradient-from-position);--tw-gradient-to:rgb(147 51 234 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.to-blue-500{--tw-gradient-to:#3b82f6 var(--tw-gradient-to-position)}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}</style></head>
-<body>
-    <div class="mac-desktop">
-        <!-- Menu Bar -->
-        <div class="menu-bar">
-            <div class="menu-item">🍎</div>
-            <div class="menu-item">Finder</div>
-            <div class="menu-item">File</div>
-            <div class="menu-item">Edit</div>
-            <div class="menu-item">View</div>
-            <div class="menu-right">
-                <div id="current-time">Thu 1:11 AM</div>
-                <div>🔋 100%</div>
-                <div>🔍</div>
-            </div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unclaimed Royalty Investigator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at 10% 20%, #1c2c44, transparent 25%),
+        radial-gradient(circle at 90% 10%, #8a2be2, transparent 25%),
+        radial-gradient(circle at 80% 80%, #0ea5e9, transparent 25%),
+        #0b1220;
+      min-height: 100vh;
+      color: #e5e7eb;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 15px 60px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(14px);
+    }
+    .badge {
+      border-radius: 9999px;
+      padding: 4px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      display: block;
+    }
+    .table-scroll {
+      scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+    }
+    .table-scroll::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+    }
+    .pill {
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #cbd5f5;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .tag {
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      background: rgba(14, 165, 233, 0.15);
+      color: #67e8f9;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body class="p-6">
+  <header class="max-w-6xl mx-auto mb-6 flex flex-col gap-3">
+    <div class="flex items-center gap-3">
+      <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center font-bold text-lg text-white shadow-lg">UR</div>
+      <div>
+        <p class="text-sm uppercase tracking-[0.35em] text-sky-200">Music IP Recon Toolkit</p>
+        <h1 class="text-3xl font-bold text-white">Unclaimed Royalty Investigator</h1>
+        <p class="text-sm text-slate-200 max-w-4xl">Focused on the NZ / AUS UDS drop (mechanical + performance only). Load the CSV, spot NS / no-publisher gaps, avoid library cues, and chase the writers and composers that are actually worth the lift.</p>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-3 gap-3">
+      <div class="glass rounded-2xl p-4 flex items-start gap-3">
+        <span class="h-10 w-10 rounded-xl bg-emerald-400/20 text-emerald-200 flex items-center justify-center">⚡️</span>
+        <div>
+          <p class="text-xs uppercase tracking-wide text-slate-300">Signal scoring</p>
+          <p class="text-sm text-slate-100">Prioritize NS (no society) lines, missing publishers, and balances above your time threshold.</p>
         </div>
-        
-        <!-- Desktop Icons -->
-        <div class="desktop-icon" style="top: 40px; left: 20px;">
-            <div class="icon-img flex items-center justify-center bg-blue-500">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
-                </svg>
-            </div>
-            <div class="icon-text">Documents</div>
+      </div>
+      <div class="glass rounded-2xl p-4 flex items-start gap-3">
+        <span class="h-10 w-10 rounded-xl bg-indigo-400/20 text-indigo-200 flex items-center justify-center">🧭</span>
+        <div>
+          <p class="text-xs uppercase tracking-wide text-slate-300">Research trails</p>
+          <p class="text-sm text-slate-100">Pre-built search links for Google, APRA/AMCOS, PRO lookups, LinkedIn, and socials to reach the right humans fast.</p>
         </div>
-        
-        <div class="desktop-icon" style="top: 140px; left: 20px;">
-            <div class="icon-img flex items-center justify-center bg-gradient-to-br from-purple-600 to-blue-500">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path>
-                </svg>
-            </div>
-            <div class="icon-text">My Music</div>
+      </div>
+      <div class="glass rounded-2xl p-4 flex items-start gap-3">
+        <span class="h-10 w-10 rounded-xl bg-orange-400/20 text-orange-200 flex items-center justify-center">🎧</span>
+        <div>
+          <p class="text-xs uppercase tracking-wide text-slate-300">Verify the work</p>
+          <p class="text-sm text-slate-100">Stream and official channel links stay attached so you can verify credits and hunt contact details.</p>
         </div>
-        
-        <!-- Music App Window -->
-        <div id="musicApp" class="music-app active">
-            <div class="app-header">
-                <div class="window-controls">
-                    <div class="control close" id="closeApp"></div>
-                    <div class="control minimize"></div>
-                    <div class="control maximize"></div>
-                </div>
-                <div class="app-title">Music Player</div>
-            </div>
-            <div class="app-content">
-                <div class="playlist-info">
-                    <div class="playlist-cover">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path>
-                        </svg>
-                    </div>
-                    <div class="playlist-details">
-                        <div class="playlist-title">My Original Songs</div>
-                        <div class="playlist-subtitle">Songs written and produced by me</div>
-                        <div class="playlist-buttons">
-                            <button class="play-button">Play All</button>
-                            <button class="view-code-button" id="viewCodeBtn">Hide Source Code</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="spotify-embed" id="spotify-container"><iframe src="https://open.spotify.com/embed/playlist/6MkoDe3xTb3rCYemP03HrY?utm_source=generator" width="100%" height="100%" frameborder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" style="border-radius: 12px;"></iframe></div>
-                
-                <!-- Code Container -->
-                <div class="code-container active" id="codeContainer">
-                    <div class="code-header">
-                        <div class="code-title">Source Code</div>
-                        <button class="copy-button" id="copyCodeBtn">Copy Code</button>
-                    </div>
-                    <div class="code-content">
-                        <pre><code class="html" id="sourceCode"></code></pre>
-                    </div>
-                </div>
-            </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto grid lg:grid-cols-3 gap-6">
+    <section class="glass rounded-2xl p-5 lg:col-span-2 border border-slate-700/50">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
+        <div>
+          <h2 class="text-xl font-semibold text-white">Upload or paste royalty CSV</h2>
+          <p class="text-sm text-slate-300">Built for the data-UDS-list format (work, writer/composer, artist, society, publisher, royaltyType, balance, territory). Extra columns stay attached.</p>
         </div>
-        
-        <!-- Dock -->
-        <div class="dock">
-            <div class="dock-icon flex items-center justify-center bg-blue-500">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path>
-                </svg>
-            </div>
-            <div class="dock-icon flex items-center justify-center bg-gray-700">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
-                </svg>
-            </div>
-            <div class="dock-icon active flex items-center justify-center bg-gradient-to-br from-purple-600 to-blue-500" id="openMusicApp">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path>
-                </svg>
-            </div>
-            <div class="dock-icon flex items-center justify-center bg-green-600">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
-                </svg>
-            </div>
-            <div class="dock-icon flex items-center justify-center bg-gray-800">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                </svg>
-            </div>
+        <div class="flex gap-2 flex-wrap">
+          <label class="cursor-pointer border border-slate-700/60 px-4 py-2 rounded-xl hover:border-sky-400 text-sm text-slate-100">Load CSV<input id="csvFile" type="file" accept=".csv" class="hidden" /></label>
+          <button id="loadSample" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-sm">Load UDS-aligned sample</button>
         </div>
+      </div>
+      <textarea id="csvPaste" class="w-full h-32 bg-slate-900/70 border border-slate-700 rounded-xl p-3 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500" placeholder="Paste CSV rows here if you don't have a file..."></textarea>
+      <div class="flex justify-end mt-3">
+        <button id="parsePaste" class="px-4 py-2 bg-indigo-500 hover:bg-indigo-400 text-white rounded-xl text-sm">Parse pasted CSV</button>
+      </div>
+    </section>
+
+    <section class="glass rounded-2xl p-5 border border-slate-700/50 flex flex-col gap-4">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-slate-800 flex items-center justify-center text-lg">📌</div>
+        <div>
+          <p class="text-xs uppercase tracking-wide text-slate-400">Research filter</p>
+          <h3 class="text-lg font-semibold text-white">Sharpen the hunt</h3>
+        </div>
+      </div>
+      <div class="space-y-3">
+        <label class="text-sm text-slate-200">Search term</label>
+        <input id="searchInput" class="w-full px-3 py-2 bg-slate-900/70 border border-slate-700 rounded-lg text-sm" placeholder="Work title, artist, writer, label..." />
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <div class="flex flex-col gap-2">
+          <label class="text-slate-200">Royalty type</label>
+          <select id="royaltyType" class="w-full bg-slate-900/70 border border-slate-700 rounded-lg px-3 py-2">
+            <option value="">Any</option>
+            <option>Performance</option>
+            <option>Mechanical</option>
+            <option>Neighboring</option>
+            <option>Sync/Other</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-2">
+          <label class="text-slate-200">Minimum balance (USD)</label>
+          <input id="minAmount" type="number" class="w-full bg-slate-900/70 border border-slate-700 rounded-lg px-3 py-2" placeholder="500" />
+        </div>
+      </div>
+      <div class="flex flex-col gap-3 text-sm">
+        <label class="inline-flex items-center gap-2"><input id="priorityOnly" type="checkbox" class="accent-sky-500" /> <span>Only show high potential (score ≥ 75)</span></label>
+        <label class="inline-flex items-center gap-2"><input id="missingContact" type="checkbox" class="accent-sky-500" /> <span>Missing publisher/contact</span></label>
+        <label class="inline-flex items-center gap-2"><input id="nsFocus" type="checkbox" class="accent-emerald-500" checked /> <span>NS / no society first</span></label>
+        <label class="inline-flex items-center gap-2"><input id="hideLibrary" type="checkbox" class="accent-amber-500" /> <span>Hide library / production cues</span></label>
+      </div>
+      <button id="applyFilters" class="mt-auto w-full py-2 bg-emerald-500 hover:bg-emerald-400 text-white rounded-xl font-semibold">Apply filters</button>
+      <div class="grid grid-cols-3 gap-3 text-sm">
+        <div class="pill"><span class="h-2.5 w-2.5 rounded-full bg-sky-400"></span><div><p class="text-[11px] text-slate-300">Pipeline</p><p class="font-semibold" id="totalCount">0 records</p></div></div>
+        <div class="pill"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span><div><p class="text-[11px] text-slate-300">High potential</p><p class="font-semibold" id="priorityCount">0 opportunities</p></div></div>
+        <div class="pill"><span class="h-2.5 w-2.5 rounded-full bg-orange-400"></span><div><p class="text-[11px] text-slate-300">Missing contacts</p><p class="font-semibold" id="missingCount">0 leads</p></div></div>
+      </div>
+    </section>
+  </main>
+
+  <section class="max-w-6xl mx-auto mt-6 grid lg:grid-cols-3 gap-6">
+    <div class="glass rounded-2xl p-5 lg:col-span-2 border border-slate-700/50">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
+        <div>
+          <p class="text-xs uppercase tracking-[0.2em] text-slate-400">Opportunity desk</p>
+          <h3 class="text-2xl font-semibold text-white">Filtered royalty leads</h3>
+        </div>
+        <div class="text-sm text-slate-300">Click a row to open its research trail.</div>
+      </div>
+      <div class="overflow-auto table-scroll max-h-[520px]" id="tableWrapper">
+        <table class="min-w-full text-left text-sm">
+          <thead class="text-slate-300 sticky top-0 bg-slate-900/70">
+            <tr>
+              <th class="px-3 py-2">Work</th>
+              <th class="px-3 py-2">Parties</th>
+              <th class="px-3 py-2">Royalty</th>
+              <th class="px-3 py-2">Signals</th>
+              <th class="px-3 py-2 text-right">Balance</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
     </div>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const musicApp = document.getElementById('musicApp');
-            const openMusicApp = document.getElementById('openMusicApp');
-            const closeApp = document.getElementById('closeApp');
-            const playButton = document.querySelector('.play-button');
-            const spotifyContainer = document.getElementById('spotify-container');
-            const viewCodeBtn = document.getElementById('viewCodeBtn');
-            const codeContainer = document.getElementById('codeContainer');
-            const sourceCode = document.getElementById('sourceCode');
-            const copyCodeBtn = document.getElementById('copyCodeBtn');
-            
-            // Dynamically create the Spotify iframe
-            function createSpotifyEmbed() {
-                const iframe = document.createElement('iframe');
-                iframe.style.borderRadius = '12px';
-                iframe.src = "https://open.spotify.com/embed/playlist/6MkoDe3xTb3rCYemP03HrY?utm_source=generator";
-                iframe.width = "100%";
-                iframe.height = "100%";
-                iframe.frameBorder = "0";
-                iframe.setAttribute('allowfullscreen', '');
-                iframe.setAttribute('allow', 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');
-                iframe.setAttribute('loading', 'lazy');
-                
-                // Clear container and append new iframe
-                spotifyContainer.innerHTML = '';
-                spotifyContainer.appendChild(iframe);
-            }
-            
-            // Create the Spotify embed when the page loads
-            createSpotifyEmbed();
-            
-            // Close app functionality
-            closeApp.addEventListener('click', function() {
-                musicApp.classList.remove('active');
-            });
-            
-            // Open app functionality
-            openMusicApp.addEventListener('click', function() {
-                musicApp.classList.add('active');
-                // Recreate the Spotify embed when reopening
-                createSpotifyEmbed();
-            });
-            
-            // Play button functionality (just visual feedback)
-            playButton.addEventListener('click', function() {
-                this.textContent = this.textContent === 'Play All' ? 'Pause' : 'Play All';
-            });
-            
-            // View code button functionality
-            viewCodeBtn.addEventListener('click', function() {
-                if (codeContainer.classList.contains('active')) {
-                    codeContainer.classList.remove('active');
-                    viewCodeBtn.textContent = 'View Source Code';
-                } else {
-                    codeContainer.classList.add('active');
-                    viewCodeBtn.textContent = 'Hide Source Code';
-                    
-                    // Get the current document HTML and display it
-                    const docHTML = document.documentElement.outerHTML;
-                    sourceCode.textContent = docHTML;
-                    
-                    // Initialize syntax highlighting
-                    hljs.highlightElement(sourceCode);
-                }
-            });
-            
-            // Copy code button functionality
-            copyCodeBtn.addEventListener('click', function() {
-                const codeToCopy = sourceCode.textContent;
-                navigator.clipboard.writeText(codeToCopy).then(() => {
-                    const originalText = copyCodeBtn.textContent;
-                    copyCodeBtn.textContent = 'Copied!';
-                    setTimeout(() => {
-                        copyCodeBtn.textContent = originalText;
-                    }, 2000);
-                });
-            });
-            
-            // Update time in menu bar
-            function updateTime() {
-                const now = new Date();
-                let hours = now.getHours();
-                const minutes = now.getMinutes().toString().padStart(2, '0');
-                const ampm = hours >= 12 ? 'PM' : 'AM';
-                hours = hours % 12;
-                hours = hours ? hours : 12; // the hour '0' should be '12'
-                
-                const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-                const dayName = days[now.getDay()];
-                
-                document.getElementById('current-time').textContent = `${dayName} ${hours}:${minutes} ${ampm}`;
-            }
-            
-            updateTime();
-            setInterval(updateTime, 60000);
+    <div class="glass rounded-2xl p-5 border border-slate-700/50 flex flex-col gap-4" id="researchPanel">
+      <div class="flex items-start gap-3">
+        <div class="h-10 w-10 rounded-xl bg-amber-400/20 text-amber-200 flex items-center justify-center text-lg">🔎</div>
+        <div>
+          <p class="text-xs uppercase tracking-wide text-slate-400">Research trail</p>
+          <h3 class="text-xl font-semibold text-white" id="panelTitle">Select a lead to see actions</h3>
+        </div>
+      </div>
+      <div id="panelContent" class="text-sm text-slate-200 space-y-3">
+        <p>Tap any row to open targeted search links, potential contacts, and listening references.</p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const udsSampleRecords = [
+      {
+        title: 'Signal Fires',
+        artist: 'Mina Taukiri',
+        writer: 'Mina Taukiri',
+        royaltyType: 'Performance',
+        claimAmount: 1820,
+        territory: 'NZ',
+        society: 'NS',
+        status: 'Unclaimed performance (NZ UDS)',
+        contact: '',
+        publisher: '',
+        label: 'Independent',
+        streamLink: 'https://open.spotify.com/track/5samp1e',
+        youtubeLink: 'https://www.youtube.com/watch?v=sampleNZ1',
+        website: '',
+        signals: ['NS (no society)', 'No publisher on file', 'Indie artist — direct contact likely'],
+        notes: 'Alt-pop single with Māori language chorus; potential TikTok lift.'
+      },
+      {
+        title: 'Copper Skies',
+        artist: 'Leo Santiago',
+        writer: 'Leo Santiago / Anika Rao',
+        royaltyType: 'Mechanical',
+        claimAmount: 3120,
+        territory: 'AUS',
+        society: 'NS',
+        status: 'Unclaimed mechanical (AUS UDS)',
+        contact: '',
+        publisher: '',
+        label: 'South Harbor Records',
+        streamLink: 'https://open.spotify.com/track/5samp2e',
+        youtubeLink: 'https://www.youtube.com/watch?v=sampleAUS1',
+        website: 'https://leosantiago.com',
+        signals: ['NS (no society)', 'No publisher on file', 'Mechanical only — good admin mandate fit'],
+        notes: 'Acoustic/folk crossover trending in playlists; likely to accept admin help.'
+      },
+      {
+        title: 'Static Bloom',
+        artist: 'Eiko Rivers',
+        writer: 'Eiko Rivers',
+        royaltyType: 'Performance',
+        claimAmount: 940,
+        territory: 'NZ',
+        society: 'APRA AMCOS',
+        status: 'Publisher field empty',
+        contact: '',
+        publisher: '',
+        label: 'Nightshift Library',
+        streamLink: 'https://open.spotify.com/track/5samp3e',
+        youtubeLink: 'https://www.youtube.com/watch?v=sampleNZ2',
+        website: '',
+        signals: ['Library/production sounding label', 'Publisher missing'],
+        notes: 'Likely library; deprioritize unless artist confirms commercial release.'
+      },
+      {
+        title: 'North Star Run',
+        artist: 'Arden Kole',
+        writer: 'Arden Kole / T. West',
+        royaltyType: 'Mechanical',
+        claimAmount: 4870,
+        territory: 'AUS',
+        society: 'NS',
+        status: 'No society + no publisher',
+        contact: '',
+        publisher: '',
+        label: 'Self-released',
+        streamLink: 'https://open.spotify.com/track/5samp4e',
+        youtubeLink: 'https://www.youtube.com/watch?v=sampleAUS2',
+        website: 'https://ardenkole.com',
+        signals: ['NS (no society)', 'No publisher on file', 'Self-released — direct outreach plausible'],
+        notes: 'Electronic/indie with sync-friendly hooks; high upside if admin offered.'
+      },
+      {
+        title: 'Glasshouse Choir',
+        artist: 'Sarai Monroe',
+        writer: 'Sarai Monroe / J. Patel',
+        royaltyType: 'Performance',
+        claimAmount: 2680,
+        territory: 'NZ',
+        society: 'APRA AMCOS',
+        status: 'Publisher mismatch',
+        contact: '',
+        publisher: 'Monroe Songs (no admin)',
+        label: 'Indie',
+        streamLink: 'https://open.spotify.com/track/5samp5e',
+        youtubeLink: 'https://www.youtube.com/watch?v=sampleNZ3',
+        website: '',
+        signals: ['Publisher mismatch in UDS', 'Indie label — contact via socials'],
+        notes: 'Vocal-driven R&B; check for co-writer splits via repertoire search.'
+      }
+    ];
+
+    let records = [...udsSampleRecords];
+
+    const elements = {
+      tableBody: document.getElementById('tableBody'),
+      searchInput: document.getElementById('searchInput'),
+      royaltyType: document.getElementById('royaltyType'),
+      minAmount: document.getElementById('minAmount'),
+      priorityOnly: document.getElementById('priorityOnly'),
+      missingContact: document.getElementById('missingContact'),
+      nsFocus: document.getElementById('nsFocus'),
+      hideLibrary: document.getElementById('hideLibrary'),
+      totalCount: document.getElementById('totalCount'),
+      priorityCount: document.getElementById('priorityCount'),
+      missingCount: document.getElementById('missingCount'),
+      panelTitle: document.getElementById('panelTitle'),
+      panelContent: document.getElementById('panelContent')
+    };
+
+    const formatCurrency = (value) => `$${Number(value || 0).toLocaleString()}`;
+
+    const isNoSociety = (row) => /\bns\b|no society/i.test(row.society || '');
+    const isNzAus = (row) => /(nz|new zealand|aus|australia)/i.test(row.territory || '');
+    const isLibrary = (row) => /(library|production music|score|cue|trailer|beds?)/i.test(`${row.label || ''} ${row.publisher || ''}`);
+
+    function opportunityScore(row) {
+      let score = 25;
+      const amount = Number(row.claimAmount || 0);
+      score += Math.min(30, amount / 120);
+      if (isNzAus(row)) score += 12;
+      if (isNoSociety(row)) score += 30;
+      if (!row.publisher || !row.publisher.trim()) score += 16;
+      if (!row.contact || !row.contact.trim()) score += 6;
+      if (isLibrary(row)) score -= 25;
+      if (row.signals?.length) score += Math.min(12, row.signals.length * 4);
+      if (/unclaimed|unmatched|missing|mismatch/i.test(row.status || '')) score += 6;
+      return Math.max(0, Math.min(100, Math.round(score)));
+    }
+
+    function priorityBadge(score) {
+      if (score >= 85) return { label: 'High', color: 'bg-emerald-500/20 text-emerald-200', dot: 'bg-emerald-400' };
+      if (score >= 65) return { label: 'Medium', color: 'bg-amber-500/20 text-amber-200', dot: 'bg-amber-400' };
+      return { label: 'Watch', color: 'bg-slate-500/20 text-slate-200', dot: 'bg-slate-300' };
+    }
+
+    function enrichedSignals(row) {
+      const base = Array.isArray(row.signals) ? [...row.signals] : [];
+      if (isNoSociety(row)) base.push('NS (no society)');
+      if (!row.publisher || !row.publisher.trim()) base.push('No publisher listed');
+      if (isLibrary(row)) base.push('Library / production cue vibe');
+      if (isNzAus(row)) base.push('NZ / AUS territory');
+      return [...new Set(base)];
+    }
+
+    function renderTable(filtered) {
+      elements.tableBody.innerHTML = '';
+      filtered.forEach((row, idx) => {
+        const score = opportunityScore(row);
+        const badge = priorityBadge(score);
+        const missingContact = (!row.contact || !row.publisher) ? '<span class="tag">No rep on file</span>' : '';
+        const signals = enrichedSignals(row).map(sig => `<span class="tag">${sig}</span>`).join(' ');
+        const tr = document.createElement('tr');
+        tr.className = 'border-b border-slate-800/70 hover:bg-slate-800/40 cursor-pointer';
+        tr.dataset.index = idx;
+        tr.innerHTML = `
+          <td class="px-3 py-3">
+            <div class="font-semibold text-white">${row.title}</div>
+            <div class="text-[12px] text-slate-400">${row.status || 'Pending review'}</div>
+          </td>
+          <td class="px-3 py-3">
+            <div class="text-sm text-slate-100">${row.artist}</div>
+            <div class="text-[12px] text-slate-300">${row.writer || 'Unknown writer'}</div>
+            <div class="text-[12px] text-slate-400">${row.territory || 'Territory unknown'} • ${row.society || 'Society unknown'}</div>
+          </td>
+          <td class="px-3 py-3">
+            <div class="badge ${badge.color}"><span class="badge-dot ${badge.dot}"></span>${badge.label} · ${score}</div>
+            <div class="text-[12px] text-slate-300">${row.royaltyType || '—'}</div>
+          </td>
+          <td class="px-3 py-3 space-y-1">${missingContact || ''}<div class="flex flex-wrap gap-1">${signals || ''}</div></td>
+          <td class="px-3 py-3 text-right font-semibold text-slate-100">${formatCurrency(row.claimAmount)}</td>`;
+        tr.addEventListener('click', () => openResearch(row));
+        elements.tableBody.appendChild(tr);
+      });
+    }
+
+    function applyFilters() {
+      const term = elements.searchInput.value.trim().toLowerCase();
+      const royaltyFilter = elements.royaltyType.value;
+      const minAmount = Number(elements.minAmount.value || 0);
+      const priorityOnly = elements.priorityOnly.checked;
+      const missingContact = elements.missingContact.checked;
+      const nsFocus = elements.nsFocus.checked;
+      const hideLibrary = elements.hideLibrary.checked;
+
+      const filtered = records.filter((row) => {
+        const combined = `${row.title} ${row.artist} ${row.writer} ${row.publisher} ${row.label}`.toLowerCase();
+        if (term && !combined.includes(term)) return false;
+        if (royaltyFilter && row.royaltyType !== royaltyFilter) return false;
+        if (minAmount && Number(row.claimAmount || 0) < minAmount) return false;
+        if (nsFocus && !isNoSociety(row)) return false;
+        if (hideLibrary && isLibrary(row)) return false;
+        const score = opportunityScore(row);
+        if (priorityOnly && score < 75) return false;
+        if (missingContact && row.contact && row.publisher) return false;
+        return true;
+      });
+
+      const priority = filtered.filter((row) => opportunityScore(row) >= 75).length;
+      const missing = filtered.filter((row) => !(row.contact && row.publisher)).length;
+      elements.totalCount.textContent = `${filtered.length} records`;
+      elements.priorityCount.textContent = `${priority} opportunities`;
+      elements.missingCount.textContent = `${missing} leads`;
+      renderTable(filtered);
+    }
+
+    function parseCSVText(text) {
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      if (!lines.length) return [];
+      const headers = lines[0].split(',').map((h) => h.trim());
+      const headerMap = {
+        title: ['title', 'work', 'work_title', 'song'],
+        artist: ['artist', 'performer'],
+        writer: ['writer', 'composer', 'writers_composers'],
+        royaltyType: ['royaltytype', 'royalty', 'type'],
+        claimAmount: ['claimamount', 'balance', 'amount'],
+        territory: ['territory', 'region', 'market'],
+        society: ['society', 'pro'],
+        publisher: ['publisher', 'publishing'],
+        label: ['label', 'recordlabel'],
+        contact: ['contact', 'email'],
+        streamLink: ['streamlink', 'spotify', 'spotifyLink'],
+        youtubeLink: ['youtubelink', 'youtube'],
+        website: ['website', 'site']
+      };
+
+      const normalizeKey = (key) => key.replace(/[^a-z0-9]/gi, '').toLowerCase();
+
+      return lines.slice(1).map((line) => {
+        const cells = line.split(',').map((c) => c.trim());
+        const raw = {};
+        headers.forEach((h, i) => {
+          raw[normalizeKey(h)] = cells[i] || '';
         });
-    </script>
-<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'93faa4274098d9a7',t:'MTc0NzIyODI4NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')
+
+        const mapped = {};
+        Object.entries(headerMap).forEach(([canonical, variants]) => {
+          const match = variants.find((v) => raw.hasOwnProperty(v));
+          if (match) mapped[canonical] = raw[match];
+        });
+        mapped.claimAmount = Number(mapped.claimAmount || 0);
+        const signalsRaw = raw.signals || raw.notes || '';
+        mapped.signals = mapped.signals || (signalsRaw ? signalsRaw.split(/;|\|/).map((s) => s.trim()).filter(Boolean) : []);
+        return { ...raw, ...mapped };
+      });
+    }
+
+    function ingestRecords(newRecords, sourceLabel = 'CSV') {
+      if (!newRecords.length) return;
+      records = newRecords.map((row) => ({ ...row, signals: row.signals || [] }));
+      toast(`Loaded ${newRecords.length} rows from ${sourceLabel}`);
+      applyFilters();
+    }
+
+    function openResearch(row) {
+      const score = opportunityScore(row);
+      const badge = priorityBadge(score);
+      const query = encodeURIComponent(`${row.artist || ''} ${row.writer || ''} ${row.title || ''}`.trim());
+      const writerQuery = encodeURIComponent(`${row.writer || row.artist || ''}`);
+      elements.panelTitle.textContent = `${row.title} — ${row.artist}`;
+      elements.panelContent.innerHTML = `
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="badge ${badge.color}"><span class="badge-dot ${badge.dot}"></span>${badge.label} · ${score}</span>
+          <span class="tag">${row.royaltyType || 'Unknown type'}</span>
+          <span class="tag">${formatCurrency(row.claimAmount)}</span>
+          <span class="tag">${row.territory || 'Territory?'}</span>
+          <span class="tag">${row.society || 'Society?'}</span>
+        </div>
+        <p class="text-slate-200">${row.status || 'Status unknown'} · ${row.notes || 'Add research notes here.'}</p>
+        <div class="space-y-2 text-sm text-slate-200">
+          <p class="text-xs uppercase tracking-wide text-slate-400">Prioritized checks</p>
+          <ul class="list-disc list-inside space-y-1 text-slate-100">
+            <li>Confirm APRA/AMCOS repertoire for writer and work title.</li>
+            <li>Verify no publisher on file; offer admin for NZ/AUS mechanical + performance.</li>
+            ${isLibrary(row) ? '<li>Library vibe flagged—only proceed if artist confirms commercial release.</li>' : '<li>Not a library flag; proceed with outreach.</li>'}
+          </ul>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-2">
+            <p class="text-xs uppercase tracking-wide text-slate-400">Search shortcuts</p>
+            <div class="flex flex-col gap-2 text-sm">
+              <a class="text-sky-300 hover:underline" target="_blank" href="https://www.google.com/search?q=${query}+royalties+contact">Google: royalties + contact</a>
+              <a class="text-sky-300 hover:underline" target="_blank" href="https://www.apraamcos.com.au/works-search?search=${query}">APRA/AMCOS works search</a>
+              <a class="text-sky-300 hover:underline" target="_blank" href="https://www.google.com/search?q=${writerQuery}+email+music">Google: ${row.writer || 'writer'} email</a>
+              <a class="text-sky-300 hover:underline" target="_blank" href="https://www.linkedin.com/search/results/all/?keywords=${writerQuery}+songwriter">LinkedIn songwriter search</a>
+              <a class="text-sky-300 hover:underline" target="_blank" href="https://www.google.com/search?q=site%3Ainstagram.com+${writerQuery}">Instagram / TikTok handle search</a>
+              <a class="text-sky-300 hover:underline" target="_blank" href="https://www.google.com/search?q=site%3Afacebook.com+${writerQuery}+music">Facebook / page search</a>
+              <a class="text-sky-300 hover:underline" target="_blank" href="https://open.spotify.com/search/${encodeURIComponent(row.title || row.artist || '')}">Stream / verify track</a>
+              <a class="text-sky-300 hover:underline" target="_blank" href="https://www.youtube.com/results?search_query=${encodeURIComponent(row.title || row.artist || '')}+official">YouTube official search</a>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <p class="text-xs uppercase tracking-wide text-slate-400">Contact leads</p>
+            <div class="text-sm text-slate-200 space-y-1">
+              <div><span class="text-slate-400">Writer(s):</span> ${row.writer || 'Unknown'} </div>
+              <div><span class="text-slate-400">Label:</span> ${row.label || 'Unknown'}</div>
+              <div><span class="text-slate-400">Publisher:</span> ${row.publisher || 'Unknown'}</div>
+              <div><span class="text-slate-400">Contact:</span> ${row.contact || 'Not found'}</div>
+              ${row.website ? `<div><span class="text-slate-400">Website:</span> <a class="text-sky-300" target="_blank" href="${row.website}">${row.website}</a></div>` : ''}
+            </div>
+            <p class="text-[12px] text-slate-400">Email script: “Spotted unpaid ${row.royaltyType || ''} royalties for ${row.title} (${row.territory || 'NZ/AUS'}). We can register you with APRA/AMCOS and admin the claim—who handles your publishing?”</p>
+          </div>
+        </div>
+        <div class="space-y-1 text-sm">
+          <p class="text-xs uppercase tracking-wide text-slate-400">Signals to verify</p>
+          <ul class="list-disc list-inside text-slate-200">${(enrichedSignals(row).length) ? enrichedSignals(row).map(sig => `<li>${sig}</li>`).join('') : '<li>Add verification checklist items</li>'}</ul>
+        </div>
+        <div class="flex flex-wrap gap-2 mt-2 text-sm">
+          ${row.streamLink ? `<a class="inline-flex items-center gap-2 px-3 py-2 bg-slate-800 rounded-lg text-sky-200" target="_blank" href="${row.streamLink}">🎧 Spotify / stream</a>` : ''}
+          ${row.youtubeLink ? `<a class="inline-flex items-center gap-2 px-3 py-2 bg-slate-800 rounded-lg text-sky-200" target="_blank" href="${row.youtubeLink}">▶️ Official YouTube</a>` : ''}
+          ${row.website ? `<a class="inline-flex items-center gap-2 px-3 py-2 bg-slate-800 rounded-lg text-sky-200" target="_blank" href="${row.website}">🌐 Website</a>` : ''}
+        </div>
+        <div class="mt-3 text-[12px] text-slate-400">Pro-tip: prioritize NS + no publisher and avoid library/production cues unless a human confirms a commercial release.</div>
+      `;
+    }
+
+    function toast(message) {
+      const el = document.createElement('div');
+      el.textContent = message;
+      el.className = 'fixed bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 shadow-lg text-sm text-white';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2400);
+    }
+
+    document.getElementById('csvFile').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        const parsed = parseCSVText(evt.target?.result || '');
+        ingestRecords(parsed, file.name);
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('parsePaste').addEventListener('click', () => {
+      const text = document.getElementById('csvPaste').value.trim();
+      const parsed = parseCSVText(text);
+      ingestRecords(parsed, 'clipboard');
+    });
+
+    document.getElementById('loadSample').addEventListener('click', () => {
+      records = [...udsSampleRecords];
+      toast('Loaded UDS-aligned royalty intelligence');
+      applyFilters();
+    });
+
+    document.getElementById('applyFilters').addEventListener('click', applyFilters);
+    ['priorityOnly','missingContact','nsFocus','hideLibrary','royaltyType'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', applyFilters);
+    });
+    ['searchInput','minAmount'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', () => setTimeout(applyFilters, 150));
+    });
+
+    applyFilters();
+  </script>
+</body>
+</html>
